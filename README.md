@@ -1,6 +1,6 @@
 Orphanage Home Management System
 
-A full-stack orphanage home management application built with ASP.NET Core Web API, Blazor, and SQL Server. The project is designed to support the management of children and visitor bookings, with an SSRS report for visit information.
+A full-stack orphanage home management application built with ASP.NET Core Web API, Blazor, and SQL Server. The project is designed to support the management of children and visitor bookings, with an SSRS report for visit information. The user can log in and be identified as either an admin or a visitor. The admin can add children records to the system, view children records, view visits requests, approve and decline visit requests, view SSRS report for the visitors. The visitor can log in, view children records, book visits, get email notifications regarding the status change of the visit bookings, view their visits. Other functionalities like donations, adoptions, Power BI dashboards are currently being implemented.
 
 
 Features
