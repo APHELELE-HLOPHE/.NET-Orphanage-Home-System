@@ -1,0 +1,79 @@
+﻿@page "/book-visit"
+@attribute [Authorize]
+@inject VisitService VisitApi
+
+<PageTitle>Book a visit · Orphanage Home</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1>Book a visit</h1>
+        <p class="page-sub">Choose a date and time. An administrator will review your request.</p>
+    </div>
+    <a class="btn btn-ghost" href="my-visits">My visits</a>
+</div>
+
+<StatusMessage Text="@message" IsError="@isError" />
+
+<div class="card card-pad" style="max-width: 620px">
+    <EditForm Model="model" OnValidSubmit="Submit" FormName="bookVisitForm">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="field">
+            <label class="label" for="vd">Date and time</label>
+            <InputDate id="vd" Type="InputDateType.DateTimeLocal" @bind-Value="model.VisitDate" class="input" />
+        </div>
+        <div class="field">
+            <label class="label" for="vp">Purpose of visit</label>
+            <InputText id="vp" @bind-Value="model.Purpose" class="input"
+                       placeholder="e.g. Meet the children, volunteer, deliver supplies" />
+        </div>
+        <div class="field">
+            <label class="label" for="vn">Notes (optional)</label>
+            <InputTextArea id="vn" @bind-Value="model.Notes" class="input" rows="4" />
+        </div>
+
+        <button type="submit" class="btn btn-primary" disabled="@busy">
+            @(busy ? "Submitting..." : "Request visit")
+        </button>
+    </EditForm>
+</div>
+
+<p class="note" style="margin-top: 1rem">
+    Your request starts as <span class="badge badge-pending">Pending</span> until it is reviewed.
+</p>
+
+@code {
+    private VisitCreateModel model = new();
+    private string? message;
+    private bool isError;
+    private bool busy;
+
+    private async Task Submit()
+    {
+        if (model.VisitDate.ToUniversalTime() <= DateTime.UtcNow)
+        {
+            message = "The visit date must be in the future.";
+            isError = true;
+            return;
+        }
+
+        busy = true;
+        message = null;
+
+        var result = await VisitApi.BookAsync(model);
+        if (result.Success)
+        {
+            message = "Your visit request was submitted. You can track it under My visits.";
+            isError = false;
+            model = new();
+        }
+        else
+        {
+            message = result.Error ?? "Could not book the visit.";
+            isError = true;
+        }
+
+        busy = false;
+    }
+}

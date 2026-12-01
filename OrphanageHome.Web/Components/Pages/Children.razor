@@ -1,0 +1,174 @@
+﻿@page "/children"
+@attribute [Authorize]
+@inject ChildService ChildApi
+
+<PageTitle>Children · Orphanage Home</PageTitle>
+
+<div class="page-head">
+    <h1>Children</h1>
+    <input class="input search" placeholder="Search by name..." aria-label="Search children"
+           @bind="search" @bind:event="oninput" />
+</div>
+
+<StatusMessage Text="@message" IsError="@isError" />
+
+<AuthorizeView Roles="Admin" Context="adminAuth">
+    <Authorized>
+        <div class="card card-pad">
+            <div class="card-title">Add a child</div>
+            <EditForm Model="newChild" OnValidSubmit="AddChild" FormName="addChildForm" Context="formCtx">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <div class="form-grid">
+                    <div class="field">
+                        <label class="label" for="cfn">First name</label>
+                        <InputText id="cfn" @bind-Value="newChild.FirstName" class="input" />
+                    </div>
+                    <div class="field">
+                        <label class="label" for="cln">Last name</label>
+                        <InputText id="cln" @bind-Value="newChild.LastName" class="input" />
+                    </div>
+                    <div class="field">
+                        <label class="label" for="cdob">Date of birth</label>
+                        <InputDate id="cdob" @bind-Value="newChild.DateOfBirth" class="input" />
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary">Add child</button>
+                    </div>
+                </div>
+            </EditForm>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <p class="note">You have view-only access to children's records.</p>
+    </NotAuthorized>
+</AuthorizeView>
+
+@if (children is null)
+{
+    <p class="muted">Loading...</p>
+}
+else if (Filtered.Count == 0)
+{
+    <div class="card"><div class="empty">No children found.</div></div>
+}
+else
+{
+    <div class="card">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Date of birth</th>
+                        <th>Admitted</th>
+                        <th>Status</th>
+                        <AuthorizeView Roles="Admin" Context="adminHead"><th></th></AuthorizeView>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Filtered)
+                    {
+                        <tr>
+                            <td>@c.FirstName @c.LastName</td>
+                            <td>@c.DateOfBirth?.ToString("dd MMM yyyy")</td>
+                            <td>@c.AdmissionDate?.ToString("dd MMM yyyy")</td>
+                            <td><span class="badge badge-@c.Status.ToLowerInvariant()">@c.Status</span></td>
+
+                            <AuthorizeView Roles="Admin" Context="adminRow">
+                                <td>
+                                    <div class="actions">
+                                        @if (confirmingId == c.ChildId)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-danger" @onclick="() => DeleteChild(c.ChildId)">Confirm</button>
+                                            <button type="button" class="btn btn-sm btn-grey" @onclick="() => confirmingId = null">Cancel</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => confirmingId = c.ChildId">Delete</button>
+                                        }
+                                    </div>
+                                </td>
+                            </AuthorizeView>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Child>? children;
+    private ChildCreateModel newChild = new();
+    private int? confirmingId;
+    private string? message;
+    private bool isError;
+    private string search = "";
+
+    private List<Child> Filtered =>
+        children is null
+            ? new()
+            : children.Where(c =>
+                string.IsNullOrWhiteSpace(search) ||
+                $"{c.FirstName} {c.LastName}".Contains(search, StringComparison.OrdinalIgnoreCase))
+              .ToList();
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var result = await ChildApi.GetAllAsync();
+        if (result.Success)
+        {
+            children = result.Data ?? new();
+        }
+        else
+        {
+            children = new();
+            Show(result.Error ?? "Failed to load children.", true);
+        }
+    }
+
+    private async Task AddChild()
+    {
+        if (newChild.DateOfBirth > DateOnly.FromDateTime(DateTime.Today))
+        {
+            Show("Date of birth cannot be in the future.", true);
+            return;
+        }
+
+        var result = await ChildApi.CreateAsync(newChild);
+        if (result.Success)
+        {
+            Show($"{newChild.FirstName} was added.", false);
+            newChild = new();
+            await LoadAsync();
+        }
+        else
+        {
+            Show(result.Error ?? "Could not add child.", true);
+        }
+    }
+
+    private async Task DeleteChild(int id)
+    {
+        confirmingId = null;
+        var result = await ChildApi.ArchiveAsync(id);
+        if (result.Success)
+        {
+            Show("Child record deleted.", false);
+            await LoadAsync();
+        }
+        else
+        {
+            Show(result.Error ?? "Could not delete child.", true);
+        }
+    }
+
+    private void Show(string text, bool error)
+    {
+        message = text;
+        isError = error;
+    }
+}

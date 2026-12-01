@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../OrphanageHome.Web/OrphanageHome.Web.csproj" Id="f8ad22cb-4628-455e-bb71-fb49eb172249" />
+  <Project Path="OrphanageHome.API.csproj" />
+</Solution>

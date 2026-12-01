@@ -1,0 +1,140 @@
+﻿@page "/visits"
+@attribute [Authorize(Roles = "Admin")]
+@inject VisitService VisitApi
+
+<PageTitle>Visit requests · Orphanage Home</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1>Visit requests</h1>
+        @if (visits is not null)
+        {
+            <p class="page-sub">@PendingCount pending of @visits.Count total</p>
+        }
+    </div>
+    <select class="input select" @bind="statusFilter" aria-label="Filter by status">
+        <option value="">All statuses</option>
+        <option value="Pending">Pending</option>
+        <option value="Approved">Approved</option>
+        <option value="Rejected">Rejected</option>
+    </select>
+</div>
+
+<StatusMessage Text="@message" IsError="@isError" />
+
+@if (visits is null)
+{
+    <p class="muted">Loading...</p>
+}
+else if (Filtered.Count == 0)
+{
+    <div class="card"><div class="empty">No visit requests found.</div></div>
+}
+else
+{
+    <div class="card">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Visitor</th>
+                        <th>Date and time</th>
+                        <th>Purpose</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in Filtered)
+                    {
+                        <tr>
+                            <td>
+                                @(string.IsNullOrWhiteSpace(v.VisitorName) ? $"User #{v.VisitorUserId}" : v.VisitorName)
+                                @if (!string.IsNullOrWhiteSpace(v.VisitorEmail))
+                                {
+                                    <div class="muted" style="font-size: .85rem">@v.VisitorEmail</div>
+                                }
+                            </td>
+                            <td>@v.VisitDate.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                            <td>
+                                @v.Purpose
+                                @if (!string.IsNullOrWhiteSpace(v.Notes))
+                                {
+                                    <div class="muted" style="font-size: .85rem">@v.Notes</div>
+                                }
+                            </td>
+                            <td><span class="badge badge-@v.Status.ToLowerInvariant()">@v.Status</span></td>
+                            <td>
+                                <div class="actions">
+                                    @if (v.Status == "Pending")
+                                    {
+                                        <button type="button" class="btn btn-sm btn-success" disabled="@busy"
+                                                @onclick='() => SetStatus(v.VisitId, "Approved")'>
+                                            Approve
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" disabled="@busy"
+                                                @onclick='() => SetStatus(v.VisitId, "Rejected")'>
+                                            Reject
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Visit>? visits;
+    private string statusFilter = "";
+    private string? message;
+    private bool isError;
+    private bool busy;
+
+    private int PendingCount => visits?.Count(v => v.Status == "Pending") ?? 0;
+
+    private List<Visit> Filtered =>
+        visits is null
+            ? new()
+            : visits.Where(v => string.IsNullOrEmpty(statusFilter) || v.Status == statusFilter)
+                    .OrderByDescending(v => v.VisitDate)
+                    .ToList();
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        var result = await VisitApi.GetAllAsync();
+        if (result.Success)
+        {
+            visits = result.Data ?? new();
+        }
+        else
+        {
+            visits = new();
+            message = result.Error ?? "Failed to load visits.";
+            isError = true;
+        }
+    }
+
+    private async Task SetStatus(int id, string status)
+    {
+        busy = true;
+        var result = await VisitApi.SetStatusAsync(id, status);
+        if (result.Success)
+        {
+            message = result.Data?.Message ?? $"Visit #{id} marked as {status}.";
+            isError = result.Data is { EmailSent: false };
+            await LoadAsync();
+        }
+        else
+        {
+            message = result.Error ?? "Could not update the visit.";
+            isError = true;
+        }
+        busy = false;
+    }
+}

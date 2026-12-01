@@ -1,0 +1,36 @@
+﻿@page "/"
+
+<PageTitle>Home · Orphanage Home</PageTitle>
+
+<AuthorizeView Context="auth">
+    <Authorized>
+        <div class="page-head">
+            <div>
+                <h1>Welcome, @auth.User.DisplayName()</h1>
+                <p class="page-sub">What would you like to do today?</p>
+            </div>
+        </div>
+
+        <div class="grid">
+            <a class="card tile" href="children">
+                <h3>Children</h3>
+                <p>See the children currently in our care.</p>
+                <span class="tile-link">View children</span>
+            </a>
+
+            <a class="card tile" href="book-visit">
+                <h3>Book a visit</h3>
+                <p>Request a date and time to visit the home.</p>
+                <span class="tile-link">Book a visit</span>
+            </a>
+
+            <AuthorizeView Roles="Admin" Context="adminAuth">
+            
+            </AuthorizeView>
+        </div>
+    </Authorized>
+
+    <NotAuthorized>
+        <RedirectToLogin/>
+    </NotAuthorized>
+</AuthorizeView>

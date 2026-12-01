@@ -1,0 +1,99 @@
+﻿@page "/my-visits"
+@attribute [Authorize]
+@inject VisitService VisitApi
+
+<PageTitle>My visits · Orphanage Home</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1>My visits</h1>
+        <p class="page-sub">Track the status of your visit requests.</p>
+    </div>
+    <a class="btn btn-primary" href="book-visit">Book a visit</a>
+</div>
+
+<StatusMessage Text="@error" IsError="true" />
+
+@if (visits is null)
+{
+    <p class="muted">Loading...</p>
+}
+else if (visits.Count == 0)
+{
+    <div class="card">
+        <div class="empty">
+            You have not booked any visits yet.<br />
+            <a href="book-visit">Book your first visit</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="summary">
+        <span class="badge badge-pending">@Count("Pending") Pending</span>
+        <span class="badge badge-approved">@Count("Approved") Approved</span>
+        <span class="badge badge-rejected">@Count("Rejected") Rejected</span>
+    </div>
+
+    <div class="card">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date and time</th>
+                        <th>Purpose</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in visits)
+                    {
+                        <tr>
+                            <td>@v.VisitDate.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</td>
+                            <td>
+                                @(string.IsNullOrWhiteSpace(v.Purpose) ? "-" : v.Purpose)
+                                @if (!string.IsNullOrWhiteSpace(v.Notes))
+                                {
+                                    <div class="muted" style="font-size: .85rem">@v.Notes</div>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge badge-@v.Status.ToLowerInvariant()">@v.Status</span>
+                                <div class="muted" style="font-size: .8rem; margin-top: .25rem">@StatusHelp(v.Status)</div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Visit>? visits;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await VisitApi.GetMineAsync();
+        if (result.Success)
+        {
+            visits = (result.Data ?? new()).OrderByDescending(v => v.VisitDate).ToList();
+        }
+        else
+        {
+            visits = new();
+            error = result.Error ?? "Could not load your visits.";
+        }
+    }
+
+    private int Count(string status) => visits?.Count(v => v.Status == status) ?? 0;
+
+    private static string StatusHelp(string status) => status switch
+    {
+        "Pending" => "Waiting for an administrator to review it.",
+        "Approved" => "Your visit is confirmed.",
+        "Rejected" => "This request was not approved.",
+        _ => ""
+    };
+}

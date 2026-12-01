@@ -1,0 +1,70 @@
+﻿@page "/login"
+@layout EmptyLayout
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<PageTitle>Login · Orphanage Home</PageTitle>
+
+<div class="auth-split">
+    <section class="auth-hero">
+        <div>
+            <h1>Orphanage Home<br />Management System</h1>
+            <p>Manage children's records, visits and donations in one secure place.</p>
+        </div>
+    </section>
+
+    <section class="auth-panel">
+        <div class="card auth-card">
+            <h2>Login</h2>
+
+            @if (Registered)
+            {
+                <div class="alert alert-success">Account created. You can log in now.</div>
+            }
+            <StatusMessage Text="@error" IsError="true" />
+
+            <EditForm Model="model" OnValidSubmit="HandleLogin" FormName="loginForm">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="field">
+                    <label class="label" for="email">Email</label>
+                    <InputText id="email" @bind-Value="model.Email" class="input" autocomplete="username" />
+                </div>
+                <div class="field">
+                    <label class="label" for="password">Password</label>
+                    <InputText id="password" type="password" @bind-Value="model.Password" class="input" autocomplete="current-password" />
+                </div>
+
+                <div class="auth-links">
+                    <button type="submit" class="btn btn-primary" disabled="@busy">
+                        @(busy ? "Signing in..." : "Login")
+                    </button>
+                    <a href="register">Create an account</a>
+                </div>
+            </EditForm>
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter, SupplyParameterFromQuery] public bool Registered { get; set; }
+
+    private LoginModel model = new();
+    private string? error;
+    private bool busy;
+
+    private async Task HandleLogin()
+    {
+        busy = true;
+        error = null;
+
+        var result = await Auth.LoginAsync(model);
+        if (result.Success)
+            Nav.NavigateTo("");
+        else
+            error = result.Error;
+
+        busy = false;
+    }
+}

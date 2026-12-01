@@ -1,0 +1,6 @@
+@OrphanageHome_HostAddress = http://localhost:5007
+
+GET {{OrphanageHome_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

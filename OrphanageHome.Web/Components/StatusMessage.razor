@@ -1,0 +1,9 @@
+﻿@if (!string.IsNullOrEmpty(Text))
+{
+    <div class="alert @(IsError ? "alert-error" : "alert-success")" role="alert">@Text</div>
+}
+
+@code {
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public bool IsError { get; set; }
+}

@@ -1,0 +1,56 @@
+﻿@using System.Security.Claims
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<aside class="sidebar">
+    <div class="brand">
+        <span>Orphanage Home</span>
+    </div>
+
+    <AuthorizeView Context="auth">
+        <Authorized>
+            <nav class="menu" aria-label="Main menu">
+                <NavLink class="menu-link" href="" Match="NavLinkMatch.All">Home</NavLink>
+                <NavLink class="menu-link" href="children">Children</NavLink>
+                <NavLink class="menu-link" href="book-visit">Book a visit</NavLink>
+                <NavLink class="menu-link" href="my-visits">My visits</NavLink>
+
+                <AuthorizeView Roles="Admin" Context="adminAuth">
+                    <div class="menu-heading">Administration</div>
+                    <NavLink class="menu-link" href="visits">Visit Requests</NavLink>
+                    <NavLink class="menu-link" href="http://desktop-baj8tpm/Reports/report/Visits_Report"
+                             target="_blank"
+                             rel="noopener noreferrer"> 
+                             Visits Report
+                    </NavLink>
+                </AuthorizeView>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-name">@auth.User.DisplayName()</div>
+                <div>
+                    @foreach (var role in auth.User.FindAll(ClaimTypes.Role))
+                    {
+                        <span class="chip">@role.Value</span>
+                    }
+                </div>
+                <button type="button" class="menu-link" @onclick="Logout">Logout</button>
+            </div>
+        </Authorized>
+        <NotAuthorized>
+            <nav class="menu" aria-label="Main menu">
+                <NavLink class="menu-link" href="" Match="NavLinkMatch.All">Home</NavLink>
+                <NavLink class="menu-link" href="login">Login</NavLink>
+                <NavLink class="menu-link" href="register">Register</NavLink>
+            </nav>
+        </NotAuthorized>
+    </AuthorizeView>
+</aside>
+
+@code {
+    private async Task Logout()
+    {
+        await Auth.LogoutAsync();
+        Nav.NavigateTo("login");
+    }
+}

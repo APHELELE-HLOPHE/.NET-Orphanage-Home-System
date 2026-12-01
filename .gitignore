@@ -1,0 +1,22 @@
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.sln.docstates
+
+# .NET build output
+**/bin/
+**/obj/
+
+# Local configuration and secrets
+**/appsettings.Development.json
+secrets.json
+.env
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db

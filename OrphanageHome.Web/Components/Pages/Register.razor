@@ -1,0 +1,78 @@
+﻿@page "/register"
+@layout EmptyLayout
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<PageTitle>Register · Orphanage Home</PageTitle>
+
+<div class="auth-split">
+    <section class="auth-hero">
+        <div>
+            <h1>Orphanage Home<br />Management System</h1>
+            <p>Create an account to view our home and book a visit.</p>
+        </div>
+    </section>
+
+    <section class="auth-panel">
+        <div class="card auth-card">
+            <h2>Create an account</h2>
+
+            <StatusMessage Text="@error" IsError="true" />
+
+            <EditForm Model="model" OnValidSubmit="HandleRegister" FormName="registerForm">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="form-row">
+                    <div class="field">
+                        <label class="label" for="fn">First name</label>
+                        <InputText id="fn" @bind-Value="model.FirstName" class="input" />
+                    </div>
+                    <div class="field">
+                        <label class="label" for="ln">Last name</label>
+                        <InputText id="ln" @bind-Value="model.LastName" class="input" />
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="label" for="em">Email</label>
+                    <InputText id="em" @bind-Value="model.Email" class="input" autocomplete="username" />
+                </div>
+                <div class="field">
+                    <label class="label" for="pw">Password</label>
+                    <InputText id="pw" type="password" @bind-Value="model.Password" class="input" autocomplete="new-password" />
+                </div>
+                <div class="field">
+                    <label class="label" for="cpw">Confirm password</label>
+                    <InputText id="cpw" type="password" @bind-Value="model.ConfirmPassword" class="input" autocomplete="new-password" />
+                </div>
+
+                <div class="auth-links">
+                    <button type="submit" class="btn btn-primary" disabled="@busy">
+                        @(busy ? "Creating..." : "Register")
+                    </button>
+                    <a href="login">I already have an account</a>
+                </div>
+            </EditForm>
+        </div>
+    </section>
+</div>
+
+@code {
+    private RegisterModel model = new();
+    private string? error;
+    private bool busy;
+
+    private async Task HandleRegister()
+    {
+        busy = true;
+        error = null;
+
+        var result = await Auth.RegisterAsync(model);
+        if (result.Success)
+            Nav.NavigateTo("login?registered=true");
+        else
+            error = result.Error;
+
+        busy = false;
+    }
+}
